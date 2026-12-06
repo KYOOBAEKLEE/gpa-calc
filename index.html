@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>학점 계산기 · 평점평균 계산 (4.5·4.3 만점, 100점 환산, 목표 학점)</title>
+<meta name="description" content="과목별 학점과 성적(A+~F, P/NP)을 넣으면 이번 학기 평점평균과 누적 학점을 바로 계산하는 무료 학점 계산기입니다. 4.5·4.3 만점 모두 지원하고, 다른 만점·100점 환산과 목표 학점까지 다음 학기에 받아야 할 평점도 알려줍니다.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/gpa-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="학점 계산기 — 평점평균·누적 학점·4.5↔4.3·100점 환산">
+<meta property="og:description" content="과목별 학점·성적만 넣으면 평점평균, 누적 학점, 만점 환산, 목표 학점까지 필요한 평점을 바로 계산.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/gpa-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  a.next { display:block; background:#fff; border:1px solid var(--c); border-radius:12px; padding:12px 16px; margin:8px 0; color:var(--c); font-weight:600; text-decoration:none; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+    .lot { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .lot label { font-weight:500; font-size:.9rem; margin:6px 0 2px; }
+  .row > div, .lot > div { min-width:0; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>학점 계산기 (평점평균 계산)</h1>
+<p class="sub">과목마다 학점과 받은 성적을 고르면 이번 학기 평점평균(GPA)과 취득학점이 바로 나옵니다. 지금까지의 누적 평점을 넣으면 이번 학기를 합친 누적 학점도 계산하고, 4.5↔4.3 만점과 100점 환산, 목표 학점까지 다음 학기에 받아야 할 평점도 알려줍니다.</p>
+
+<section class="card" aria-label="이번 학기 평점 계산">
+  <h2 style="margin-top:0">1. 이번 학기 평점평균</h2>
+  <label for="scale">우리 학교 만점</label>
+  <select id="scale"><option value="4.5">4.5 만점 (A+ 4.5, A0 4.0, B+ 3.5 …)</option><option value="4.3">4.3 만점 (A+ 4.3, A0 4.0, A- 3.7 …)</option></select>
+  <div id="rows"></div>
+  <p style="margin:8px 0 0"><button type="button" id="add" style="font-size:1rem;padding:8px 14px;border:1px solid #1f6feb;border-radius:8px;background:#fff;color:#1f6feb">+ 과목 추가</button></p>
+  <p class="sub" style="margin:4px 0 0">학점이 비어 있는 줄은 빠집니다. P(통과)·NP는 평점평균에서 빠지고, P만 취득학점에 들어갑니다.</p>
+  <table id="out"></table>
+</section>
+
+<section class="card" aria-label="누적 학점">
+  <h2 style="margin-top:0">2. 누적 학점 (이전 학기 합치기)</h2>
+  <div class="row">
+    <div><label for="pg">지금까지 누적 평점</label><input id="pg" type="number" min="0" max="4.5" step="0.01" value="3.5" inputmode="decimal"></div>
+    <div><label for="pc">평점 반영 학점 합계</label><input id="pc" type="number" min="0" step="1" value="60" inputmode="decimal"></div>
+  </div>
+  <p class="sub" style="margin:4px 0 0">성적표의 '평점평균'과 'P/F 제외 이수학점(신청학점)'을 넣으세요. 신입생은 0으로 두면 됩니다.</p>
+  <table id="out2"></table>
+</section>
+
+<section class="card" aria-label="목표 학점">
+  <h2 style="margin-top:0">3. 목표 학점까지 다음 학기에 필요한 평점</h2>
+  <div class="row">
+    <div><label for="tg">목표 누적 평점</label><input id="tg" type="number" min="0" max="4.5" step="0.01" value="3.7" inputmode="decimal"></div>
+    <div><label for="nc">다음 학기 신청 학점</label><input id="nc" type="number" min="1" step="1" value="18" inputmode="decimal"></div>
+  </div>
+  <table id="out3"></table>
+</section>
+
+<article>
+<h2>평점평균 계산 공식</h2>
+<p>평점평균은 <b>Σ(과목 학점 × 성적 평점) ÷ 평점에 들어가는 학점 합계</b>입니다. 학점이 큰 과목일수록 평균에 더 크게 반영되는 가중평균이라서, 성적 평점만 단순 평균하면 틀립니다.</p>
+<p>예: 4.5 만점에서 3학점 A+(4.5), 3학점 A0(4.0), 3학점 B+(3.5), 3학점 B0(3.0), 2학점 A+(4.5), 1학점 P를 받았다면 평점 합은 13.5 + 12 + 10.5 + 9 + 9 = 54, 평점 반영 학점은 P를 뺀 14학점이므로 54 ÷ 14 = <b>3.857… → 3.86</b>입니다. 취득학점은 P 1학점까지 넣어 15학점입니다. 계산기 기본값이 이 예시입니다.</p>
+<p>대부분의 학교는 소수점 셋째 자리에서 반올림해 둘째 자리까지 표시합니다(예: 명지대 평점평균 계산법). 학교에 따라 버림을 쓰기도 하니 성적표 값과 0.01 차이가 나면 이 때문입니다.</p>
+
+<h2>성적 등급별 평점표</h2>
+<table>
+<tr><th>등급</th><th>4.5 만점</th><th>4.3 만점</th></tr>
+<tr><td>A+</td><td>4.5</td><td>4.3</td></tr>
+<tr><td>A0 (A)</td><td>4.0</td><td>4.0</td></tr>
+<tr><td>A-</td><td>—</td><td>3.7</td></tr>
+<tr><td>B+</td><td>3.5</td><td>3.3</td></tr>
+<tr><td>B0 (B)</td><td>3.0</td><td>3.0</td></tr>
+<tr><td>B-</td><td>—</td><td>2.7</td></tr>
+<tr><td>C+</td><td>2.5</td><td>2.3</td></tr>
+<tr><td>C0 (C)</td><td>2.0</td><td>2.0</td></tr>
+<tr><td>C-</td><td>—</td><td>1.7</td></tr>
+<tr><td>D+</td><td>1.5</td><td>1.3</td></tr>
+<tr><td>D0 (D)</td><td>1.0</td><td>1.0</td></tr>
+<tr><td>D-</td><td>—</td><td>0.7</td></tr>
+<tr><td>F</td><td>0</td><td>0</td></tr>
+</table>
+<p>4.3 만점은 서울대 학업성적 처리 규정의 성적등급 평점 환산기준표, 4.5 만점은 명지대 평점 계산법 안내를 기준으로 했습니다. 4.5 만점이면서 A-·B-를 따로 두는 학교도 있으니 우리 학교 학칙의 등급표가 다르면 그 표를 따르세요.</p>
+
+<h2>F와 P/NP는 어떻게 들어가나요?</h2>
+<p><b>F는 0점으로 평점평균에 들어가고</b>(분모의 학점에 포함) 취득학점에서는 빠집니다. 그래서 3학점 A+ 하나와 3학점 F 하나면 평점평균은 4.5가 아니라 (13.5 + 0) ÷ 6 = 2.25입니다. 반대로 <b>P/NP(S/U) 과목은 평점평균 계산에서 아예 빠집니다.</b> P를 받으면 학점만 취득합니다. 재수강으로 F나 낮은 성적을 지우는 규칙, 재수강 최고 성적 제한(A0까지 등)은 학교마다 다르니 재수강한 과목은 학교가 인정하는 최종 성적만 넣으세요.</p>
+
+<h2>4.5 ↔ 4.3 환산과 100점 환산은 학교마다 다릅니다</h2>
+<p>인터넷 학점 변환기 대부분은 <b>평점 ÷ 원래 만점 × 바꿀 만점</b>의 단순 비례식을 씁니다. 예를 들어 4.5 만점 3.8은 3.8 ÷ 4.5 × 4.3 = 3.63(4.3 만점), 3.8 ÷ 4.5 × 100 = 84.4점입니다. 이 계산기도 참고용으로 같은 비례값을 보여줍니다.</p>
+<p>하지만 학교가 성적증명서에 적는 <b>공식 100점 환산점수는 단순 비례가 아닙니다.</b> 이화여대가 공개한 평균평점 백분위 환산기준표(4.3 기준, 2023-08-31 적용)를 보면 4.00은 <b>97.7점</b>, 3.00은 <b>87.4점</b>인데, 단순 비례로는 각각 93.0점, 69.8점입니다. 서울대도 2023년 6월 학업성적 처리 규정을 고쳐 성적등급과 평점평균 환산기준을 분리했습니다. 그래서 취업·대학원·교환학생 서류에 100점 환산점수를 적으라고 하면 <b>성적증명서에 찍힌 값이나 학교 환산표를 그대로 쓰는 것</b>이 맞고, 회사가 따로 환산식을 정해 둔 경우엔 그 식을 따르세요.</p>
+
+<h2>목표 학점까지 필요한 평점 공식</h2>
+<p>지금 누적 평점 G, 평점 반영 학점 C에서 다음 학기 c학점을 들어 누적을 T로 만들려면 다음 학기 평점이 <b>(T × (C + c) − G × C) ÷ c</b> 이상이어야 합니다. 예: 3.2·90학점에서 18학점을 들어 3.3을 만들려면 (3.3 × 108 − 288) ÷ 18 = <b>3.80</b>이 필요합니다. 이미 들은 학점이 많을수록 한 학기로 올릴 수 있는 폭이 작아집니다. 결과가 만점보다 크면 한 학기로는 불가능하다고 안내합니다.</p>
+
+<h2>자주 묻는 질문</h2>
+<h3>성적표 평점과 조금 다릅니다</h3>
+<p>① 반올림·버림 방식 차이(0.01), ② 재수강으로 지워진 과목을 넣었는지, ③ P/F 과목을 넣었는지, ④ 학점 인정만 받은 편입·교환학생 학점이 평점에 들어가는지 확인하세요. 학교마다 이 규칙이 학칙 시행세칙에 정해져 있습니다.</p>
+<h3>전공 평점만 따로 계산하려면?</h3>
+<p>전공 과목만 넣어서 계산하면 됩니다. 전공 평점을 따로 요구하는 대학원·장학금이 많습니다.</p>
+<h3>4.3을 4.5로 바꿔 적어도 되나요?</h3>
+<p>제출처가 환산을 요구할 때만 그 기준으로 바꾸고, 보통은 원래 만점과 함께 "3.63/4.3"처럼 적는 것이 안전합니다. 만점을 바꾸면 위에서 본 것처럼 기준에 따라 값이 크게 달라집니다.</p>
+<h3>입력한 성적이 저장되나요?</h3>
+<p>아니요. 모든 계산은 브라우저 안에서만 하고 어디에도 저장·전송하지 않습니다.</p>
+
+<div class="src"><b>기준·출처 (확인일 2026-12-07)</b><br>
+· 4.3 만점 등급 평점: 서울대학교 학업성적 처리 규정 별표 1 성적평점 환산기준표 (<a href="https://www.snu.ac.kr/academics/resources/certificate/grading">서울대 성적 안내</a>), 2023-06-30 개정으로 평점평균 환산기준 분리 (<a href="https://cse.snu.ac.kr/ko/community/notice/21938">서울대 공대 공지</a>)<br>
+· 4.5 만점 등급 평점·평점평균 산출식(가중평균, 셋째 자리 반올림, N/P 제외): <a href="https://www.mju.ac.kr/mjukr/12045/subview.do">명지대학교 평점과 평점평균 계산법</a><br>
+· 100점 환산 예: <a href="https://www.ewha.ac.kr/_res/ewha/etc/grade-100.pdf">이화여자대학교 평균평점 백분위 환산기준표(2023.08.31 적용)</a><br>
+· 등급표·환산식·재수강 규칙은 학교마다 다르므로 최종 기준은 소속 학교 학칙과 성적증명서입니다.</div>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+  이 계산기는 참고용입니다. 공식 평점과 환산점수는 학교 성적증명서와 학칙을 기준으로 하세요. 입력한 값은 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/gpa-calc.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="gpa.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var f2 = function (v) { return round2(v).toFixed(2); };
+var START = [['전공1', 3, 'A+'], ['전공2', 3, 'A0'], ['교양1', 3, 'B+'], ['교양2', 3, 'B0'], ['전공3', 2, 'A+'], ['채플', 1, 'P']];
+var count = 0;
+function options(scale, sel) {
+  return SCALES[scale].grades.map(function (g) { return g[0]; }).concat(['P', 'NP']).map(function (g) {
+    return '<option' + (g === sel ? ' selected' : '') + '>' + g + '</option>';
+  }).join('');
+}
+function addRow(d) {
+  var i = count++, div = document.createElement('div');
+  div.className = 'lot'; div.style.gridTemplateColumns = '2fr 1fr 1fr';
+  div.innerHTML = '<div><label for="n' + i + '">과목 ' + (i + 1) + '</label><input id="n' + i + '" type="text" value="' + (d[0] || '') + '" placeholder="과목명(선택)"></div>' +
+    '<div><label for="c' + i + '">학점</label><input id="c' + i + '" type="number" min="0" max="30" step="0.5" inputmode="decimal" value="' + (d[1] || '') + '"></div>' +
+    '<div><label for="g' + i + '">성적</label><select id="g' + i + '">' + options($('scale').value, d[2] || 'A0') + '</select></div>';
+  $('rows').appendChild(div);
+}
+function row(r) { return '<tr' + (r[2] ? ' class="big"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }
+function render() {
+  var scale = $('scale').value, max = SCALES[scale].max, courses = [];
+  for (var i = 0; i < count; i++) courses.push({ credit: $('c' + i).value, grade: $('g' + i).value });
+  var r = gpa(courses, scale), other = scale === '4.5' ? 4.3 : 4.5;
+  if (!r.gpaCredits && !r.earned) { $('out').innerHTML = row(['학점과 성적을 한 줄 이상 넣어 주세요', '']); }
+  else $('out').innerHTML = [
+    ['이번 학기 평점평균', r.gpaCredits ? f2(r.gpa) + ' / ' + max : '평점 과목 없음', 1],
+    ['평점 반영 학점 (P/NP 제외)', r.gpaCredits + '학점'], ['취득학점 (F·NP 제외)', r.earned + '학점'], ['평점 합계 (학점 × 평점)', round2(r.points)],
+    [other + ' 만점 환산 (단순 비례·참고)', r.gpaCredits ? f2(convert(r.gpa, max, other)) : '—'],
+    ['100점 환산 (단순 비례·참고)', r.gpaCredits ? convert(r.gpa, max, 100).toFixed(1) + '점' : '—']
+  ].map(row).join('');
+  var pg = +$('pg').value, pc = +$('pc').value || 0, cum = cumulative(pg, pc, r), cc = pc + r.gpaCredits;
+  if (pg > max) { $('out2').innerHTML = row(['누적 평점이 만점(' + max + ')보다 큽니다. 만점 선택을 확인하세요.', '']); }
+  else $('out2').innerHTML = [['이번 학기 포함 누적 평점', cc ? f2(cum) + ' / ' + max : '—', 1], ['누적 평점 반영 학점', cc + '학점'],
+    ['누적 100점 환산 (단순 비례·참고)', cc ? convert(cum, max, 100).toFixed(1) + '점' : '—']].map(row).join('');
+  var tg = +$('tg').value, nc = +$('nc').value;
+  if (!(nc > 0) || !(tg > 0)) { $('out3').innerHTML = row(['목표 평점과 다음 학기 학점을 넣어 주세요', '']); return; }
+  var need = needNext(cc ? cum : 0, cc, tg, nc);
+  var msg = need > max ? '한 학기로는 불가능 (필요 ' + f2(need) + ' > 만점 ' + max + ')' : need <= 0 ? '이미 목표 이상입니다 (F만 아니면 유지)' : f2(need) + ' 이상';
+  $('out3').innerHTML = [['다음 학기에 필요한 평점', msg, 1], ['기준 누적', (cc ? f2(cum) : '0') + ' · ' + cc + '학점'],
+    ['다음 학기 후 반영 학점', (cc + nc) + '학점']].map(row).join('');
+}
+$('scale').addEventListener('change', function () {
+  for (var i = 0; i < count; i++) { var s = $('g' + i), v = s.value; s.innerHTML = options(this.value, v); if (s.value !== v) s.value = 'A0'; }
+  render();
+});
+$('add').addEventListener('click', function () { addRow(['', '', 'A0']); render(); });
+START.forEach(addRow);
+document.querySelector('main').addEventListener('input', render);
+document.querySelector('main').addEventListener('change', render);
+render();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kyoobaeklee.github.io/gpa-calc/sitemap.xml
